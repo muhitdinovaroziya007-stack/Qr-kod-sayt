@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Kod Yaratuvchi — Muxitdinova Roziya</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #131c31;
+      --border: #243252;
+      --text: #e5e7eb;
+      --muted: #9fb0d0;
+      --accent: #f5b942;
+      --pill: #1b2844;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; padding: 24px 16px 40px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .muted { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input[type="url"], input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    .colors {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .color-box {
+      background: var(--pill);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    input[type="color"] {
+      width: 42px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #0b1220; flex: 1; min-width: 160px; }
+    .btn-secondary {
+      background: var(--pill);
+      color: var(--text);
+      border: 1px solid var(--border);
+      flex: 1;
+      min-width: 160px;
+    }
+    .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .error {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: var(--danger);
+      font-size: 13px;
+      display: none;
+    }
+    .preview {
+      margin-top: 22px;
+      padding: 20px;
+      border-radius: 16px;
+      border: 1px dashed var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      display: none;
+    }
+    .hint { font-size: 13px; color: var(--muted); text-align: center; }
+    footer {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    @media (max-width: 480px) {
+      .colors { grid-template-columns: 1fr; }
+      .card { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>QR Kod Yaratuvchi</h1>
+      <p class="muted">Havola kiriting, QR rangini va fonini tanlang, PNG ko‘rinishida yuklab oling.</p>
+
+      <label for="url-input">Havola (http:// yoki https:// bilan boshlansin)</label>
+      <input
+        id="url-input"
+        type="text"
+        placeholder="https://cv-sayt-roziya.vercel.app"
+        autocomplete="off"
+      />
+
+      <div class="colors">
+        <div class="color-box">
+          <label for="qr-color" style="margin:0;">QR rangi</label>
+          <input id="qr-color" type="color" value="#0b1220" />
+        </div>
+        <div class="color-box">
+          <label for="bg-color" style="margin:0;">Fon rangi</label>
+          <input id="bg-color" type="color" value="#ffffff" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="generate-btn" type="button">QR yaratish</button>
+        <button class="btn-secondary" id="download-btn" type="button" disabled>PNG yuklab olish</button>
+      </div>
+
+      <div class="error" id="error-box"></div>
+
+      <div class="preview">
+        <canvas id="qr-canvas" width="280" height="280"></canvas>
+        <div class="hint" id="preview-hint">Havola kiritib, "QR yaratish" tugmasini bosing.</div>
+      </div>
+    </div>
+
+    <footer>
+      <a href="https://cv-sayt-roziya.vercel.app" target="_blank" rel="noopener">
+        Platforma muallifi: Muxitdinova Roziya
+      </a>
+    </footer>
+  </div>
+
+  <script>
+    const inputEl = document.getElementById("url-input");
+    const qrColorEl = document.getElementById("qr-color");
+    const bgColorEl = document.getElementById("bg-color");
+    const generateBtn = document.getElementById("generate-btn");
+    const downloadBtn = document.getElementById("download-btn");
+    const errorBox = document.getElementById("error-box");
+    const canvas = document.getElementById("qr-canvas");
+    const hintEl = document.getElementById("preview-hint");
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+      canvas.style.display = "none";
+      downloadBtn.disabled = true;
+    }
+
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.style.display = "none";
+    }
+
+    function isValidHttpUrl(value) {
+      if (!/^https?:\/\//i.test(value)) return false;
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }
+
+    async function generateQR() {
+      const raw = inputEl.value.trim();
+      if (!isValidHttpUrl(raw)) {
+        showError("Noto‘g‘ri havola! Havola http:// yoki https:// bilan boshlanishi kerak.");
+        return;
+      }
+
+      clearError();
+
+      if (typeof QRCode === "undefined") {
+        showError("QR kutubxonasi yuklanmadi. Internetni tekshiring va sahifani yangilang.");
+        return;
+      }
+
+      try {
+        await QRCode.toCanvas(canvas, raw, {
+          width: 280,
+          margin: 2,
+          color: {
+            dark: qrColorEl.value,
+            light: bgColorEl.value
+          }
+        });
+        canvas.style.display = "block";
+        hintEl.textContent = "QR kod tayyor. Kamerada tekshirib ko‘ring yoki PNG yuklab oling.";
+        downloadBtn.disabled = false;
+      } catch (err) {
+        showError("QR kod yaratishda xatolik yuz berdi.");
+      }
+    }
+
+    function downloadPNG() {
+      if (canvas.style.display === "none") return;
+      const link = document.createElement("a");
+      link.download = "qr-kod.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    generateBtn.addEventListener("click", generateQR);
+    downloadBtn.addEventListener("click", downloadPNG);
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") generateQR();
+    });
+  </script>
+</body>
+</html>
